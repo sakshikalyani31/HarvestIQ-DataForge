@@ -1,5 +1,4 @@
 
-
 from pathlib import Path
 import polars as pl
 
@@ -8,24 +7,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
 
+# Create processed folder
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
-# Find input CSV
-files = list(RAW_DIR.glob("*.csv"))
+# Select purchase file specifically
+purchase_file = RAW_DIR / "purchases.csv"
 
-if not files:
-    print("No CSV file found in data/raw!")
+if not purchase_file.exists():
+    print("purchases.csv not found!")
     raise SystemExit(1)
 
-# Read raw data
-df = pl.read_csv(files[0])
+# Read purchase data
+df = pl.read_csv(purchase_file)
 
 print("Original rows:", df.height)
 
 # Remove duplicate rows
 df = df.unique()
 
-# Remove rows with missing essential values
+# Remove rows with missing values
 df = df.drop_nulls()
 
 print("Cleaned rows:", df.height)
@@ -36,3 +36,4 @@ df.write_csv(output_file)
 
 print("Saved successfully:", output_file)
 print(df)
+
