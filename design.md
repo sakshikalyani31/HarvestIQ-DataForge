@@ -58,7 +58,7 @@ A reproducible data pipeline that processes agricultural procurement data, valid
 
 ## 8. Client Approval
 
-- Document Status: Submitted for Approval
+- Document Status: Draft – Ready for Submission
 - Submission Date: Pending
 - Client Approval Status: Pending
 
