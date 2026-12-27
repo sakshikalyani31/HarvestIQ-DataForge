@@ -1,172 +1,260 @@
 # HarvestIQ – Decision Log
 
-## 1. Project Status
+This document records project assumptions, client clarifications, technical decisions, unresolved questions, and the reasons behind each decision.
 
-- Design document created and submitted to Ritika.
-- Client confirmed receipt of the design document on 24 December 2026.
-- Formal design approval has not been provided.
-- Client stated that she will review the comparison results once they are ready.
-- Open assumptions must continue to be recorded with their reasons.
-- The first purchase-versus-mandi comparison is the next project activity.
+## 1. Client-Confirmed Decisions
 
-## 2. Open Assumptions
+### Decision 1: Wet Moisture Values
 
-| Assumption | Current Choice | Reason |
-|---|---|---|
-| Purchase data format | Inspect and verify source files | Need to understand the available input structure. |
-| Mandi price source | Agmarknet / approved public market data | Required for reliable market comparison. |
-| MSP reference data | Use the supplied 12 monthly files and verify their contents | Required to compare purchase prices with MSP. |
-| Missing values | Preserve and flag missing values | Avoid unsupported assumptions. |
-| Crop and market names | Standardize only using documented mapping rules | Consistent names are needed for comparison. |
-| RATE basis | Investigate using QTY, UNIT, RATE and AMOUNT | The basis is not specified for every record. |
-| Bag weight | Do not assume without supporting evidence | Client has not confirmed the bag weight; BRD states 60 kg. |
-| Mandi costs | Apply confirmed commission and investigate cost-rule differences | BRD and client instructions need reconciliation. |
+**Date:** 23 December 2026  
+**Status:** Confirmed by client
 
-## 3. Client Communication
+**Decision:**
+- Non-numeric moisture values such as `wet` will be treated as 14%.
+- Affected records will be flagged.
+- Original moisture values will be preserved.
+- The assumed numeric value will be stored separately.
 
-- Client: Ritika Jain.
-- Design document link sent to the client.
-- Client confirmed receipt of the link.
-- Client stated that she is not providing formal design approval.
-- Client will review the comparison results once ready.
-- Client instructed us to record every open assumption with its reason.
+**Reason:** Client instruction to use 14% for wet moisture values while maintaining traceability.
 
-## 4. Next Actions
+### Decision 2: Black and Yellow Soybean
 
-- Inspect the available purchase and public market datasets.
-- Prepare the first purchase-versus-mandi comparison.
-- Keep unresolved records flagged.
-- Record every new assumption and its reason.
-- Share the comparison results with Ritika for review.
+**Date:** 23 December 2026  
+**Status:** Confirmed by client
 
-## 5. Client Clarifications – 23 December 2026
+**Decision:**
+- Black soybean (Kali Soya) and yellow soybean will be treated as separate commodities.
+- Black soybean will not be compared with yellow soybean mandi prices.
+- Black soybean will not be compared with yellow soybean MSP.
 
-| No. | Topic | Decision / Assumption | Reason |
-|---|---|---|---|
-| 1 | Moisture marked as "wet" | Use 14% moisture and flag the affected purchase row. | Confirmed by Ritika because moisture was not measured numerically. |
-| 2 | Black soybean | Keep Kali Soya separate from yellow soybean comparisons. | Confirmed by the client; different soybean categories should not be compared directly. |
-| 3 | Agent commission | Include ₹15 per quintal as agent commission in mandi landed cost. | Confirmed by the client. |
-| 4 | Blank market field | Leave blank MARKET values unassigned and flag them. | The client clarified that a blank market should not be inferred from unrelated fields. |
-| 5 | Dewas mandi comparison | Compare Dewas purchases with the Dewas modal price. | Confirmed by the client; use the corresponding local mandi benchmark. |
+**Reason:** Different soybean varieties must not be mixed in market comparisons.
 
-## 6. Decision: Blank MARKET Values
+### Decision 3: Agent Commission
 
-**Date:** 24 December 2026
+**Date:** 23 December 2026  
+**Status:** Confirmed by client
 
-- **Issue:** 957 out of 4,267 MSP soybean records have blank MARKET values.
-- **Client clarification:** Use the MARKET value available in each individual record. If the field is blank, the market remains unassigned.
-- **Decision:** Records with blank MARKET values will remain unassigned and flagged.
-- **Reason:** Assigning a market without supporting evidence could make market-wise comparisons inaccurate.
-- **Action:** Preserve all records. Do not infer markets from filenames, villages or unrelated columns.
+**Decision:**
 
-## 7. Decision: RATE Basis and Effective Unit Price
+Agent commission will be included at ₹15 per quintal in the mandi landed-cost calculation.
 
-**Client clarification received:** 24 December 2026
+**Reason:** Client-confirmed mandi cost adjustment.
 
-1. **RATE basis:** The RATE basis is not specified for every record. Examine the relationship between QTY, RATE, AMOUNT and UNIT in the source records. Document each interpretation as an assumption until supported by evidence.
+### Decision 4: Blank Market Fields
 
-2. **Bag weight:** The client has not confirmed the weight of one bag. The BRD specifies 60 kg per bag, but the client has stated that the bag weight is not decided from her knowledge. Do not silently apply a conversion without recording this discrepancy.
+**Date:** 23 December 2026  
+**Status:** Confirmed by client
 
-3. **Effective unit price:** Where the RATE basis is unclear, calculate the effective price as `AMOUNT / QTY`, following the client's instruction. Interpret the result according to the recorded UNIT.
+**Decision:**
 
-**Reason:** These decisions help maintain price consistency and avoid unsupported unit conversions.
+When the market field is blank, assign the market named in the corresponding file.
 
-**Action:** Preserve original RATE and AMOUNT values, investigate unusual records and document unresolved cases before comparison.
+The assigned market and reason will be documented.
 
-## 8. Decision: RATE and AMOUNT Analysis
+**Reason:** Client instruction for handling missing market information.
 
-**Date:** 24 December 2026
+### Decision 5: Dewas Purchases
 
-**Observation:**
-- Total MSP records analyzed: 4,267.
-- Records with UNIT = Qtl: 3,100.
-- Records with UNIT = Kg: 417.
-- Records with UNIT = Bag: 750.
-- Unusual RATE-to-AMOUNT ratio records identified: 149.
+**Date:** 23 December 2026  
+**Status:** Confirmed by client
 
-**Observed patterns:**
-- Qtl records commonly show ratios around 1 or 100.
-- Kg records commonly show ratios around 0.01 or 1.
-- Bag records commonly show ratios around 0.60 or 60.
+**Decision:**
 
-**Unusual records by market:**
-- Dewas mandi: 45.
-- Indore mandi: 33.
-- Plant gate: 33.
-- Blank market: 27.
-- Other markets: 11.
+Dewas purchases will be compared against Dewas mandi prices.
 
-**Assumptions and decisions:**
-1. RATE basis will be investigated using QTY, UNIT, RATE and AMOUNT patterns.
-2. Bag weight will not be assumed without resolving the BRD/client discrepancy.
-3. Where RATE basis is unclear, effective price will be calculated as AMOUNT / QTY, as instructed by the client.
-4. Original RATE and AMOUNT values will be preserved.
-5. All 149 unusual records will be flagged for review, not deleted.
+**Reason:** Comparisons should use the relevant procurement and market location.
 
-**Reason:** Different calculation patterns exist across units and transaction types. Applying a single conversion rule without verification could produce misleading comparisons.
+## 2. Mandi Cost Adjustment Decisions
 
-**Next action:** Investigate unusual records and verify the rate interpretation before price comparison.
+### Decision 6: Separate Mandi Fee and Agent Commission
 
-## 9. Decision: Transaction Type and Market Analysis
+**Date:** 27 December 2026  
+**Status:** Confirmed by Ritika Jain
 
-**Date:** 24 December 2026
+**Decision:**
 
-**Analysis of 4,267 MSP records:**
+Both charges must be included separately in the mandi landed-cost calculation.
 
-Purchase transaction types:
-- Kharidi: 1,328 records.
-- PUR: 1,290 records.
-- Purchase: 1,278 records.
-- Total: 3,896 records.
+1. Mandi fee: 1.5% of mandi value, as specified in the Business Requirements Document.
+2. Agent commission: ₹15 per quintal, as confirmed by the client.
 
-Sales transaction types:
-- Sale: 112 records.
-- Oil Sale: 137 records.
-- Meal Sale: 122 records.
-- Total: 371 records.
+**Calculation:**
 
-**Purchase records by market:**
-- Dewas mandi: 971.
-- Indore mandi: 996.
-- Plant gate: 972.
-- Blank market: 957.
+Mandi Fee per Quintal = Base Mandi Price × 1.5%
 
-**Current interpretation:**
-- Dewas mandi and Indore mandi records are candidates for mandi purchase analysis.
-- Plant gate records will be kept separate.
-- Blank market records will remain unassigned and flagged.
-- Sales transaction types will be kept separate from purchase analysis.
+Mandi Landed Cost per Quintal =
 
-**Reason:** Different transaction types and market labels represent different transaction contexts. Combining them without checking could produce misleading comparisons.
+Base Mandi Price  
++ Mandi Fee  
++ Agent Commission  
++ Transportation Cost
 
-**Open question:** Confirm whether Kharidi, PUR and Purchase should all be treated as equivalent purchase transaction types.
+Each component will be stored and displayed separately.
 
-**Action:** Preserve original records and use separate categories during the initial analysis.
+**Reason:** Ritika explicitly confirmed that both charges apply and must be traceable as separate adjustments.
 
-## 10. Pending Cost and Unit Clarifications
+### Decision 7: Transportation Cost
 
-1. **Mandi charges:** The BRD specifies a mandi fee of 1.5% of value, while Ritika confirmed agent commission of ₹15 per quintal in landed cost. Whether these are separate charges or whether one replaces the other remains unresolved.
+**Status:** BRD-based rule; verify against the original requirements document.
 
-2. **Transportation:** The BRD specifies ₹40 per quintal from Indore and ₹60 per quintal from Dewas. These values will be retained as BRD rules unless clarified.
+**Decision:**
+- Indore: ₹40 per quintal.
+- Dewas: ₹60 per quintal.
 
-3. **Bag weight:** The BRD specifies 60 kg per bag, while the client has not confirmed the bag weight. This discrepancy must be documented before applying the conversion.
+These values will be applied to their corresponding market locations if confirmed in the supplied BRD.
 
-**Action:** Keep these items visible in the decision log and avoid silently combining conflicting rules.
+**Reason:** Transportation must be included when comparing gate and mandi costs.
 
-## 11. Client Response – Design Document
+## 3. Quality Adjustment Decisions
 
-**Date:** 24 December 2026
+### Decision 8: Standard Quality Basis
 
-**Client:** Ritika Jain
+**Status:** Based on the Business Requirements Document.
 
-**Update:**
-- The client confirmed receipt of the `design.md` link.
-- The client stated that she is not providing formal design approval because she is not the person responsible for judging it.
-- The client will review the comparison results once they are ready.
-- The client instructed us to continue recording every open assumption along with its reason in the decision log.
+**Decision:**
 
-**Decision / Action:**
-- Formal design approval has not been granted.
-- Preserve all unresolved assumptions and document their reasons.
-- Prepare the purchase-versus-mandi comparison for client review.
-- Do not describe the design as formally approved.
+The proposed standard comparison basis is:
+- Moisture: 10%.
+- Foreign matter: 2%.
+
+The quality adjustment will be applied before comparing purchase and mandi prices.
+
+The documented BRD rule specifies a 1% weight deduction for every full percentage point above the relevant quality limit.
+
+**Reason:** Purchase and mandi prices must be compared using a consistent quality basis.
+
+### Decision 9: Quality Data Validation
+
+**Status:** Project implementation decision.
+
+**Decision:**
+- Preserve original moisture and foreign matter values.
+- Flag missing or unclear quality values.
+- Apply the 14% assumption only to non-numeric wet moisture values.
+- Do not invent foreign matter percentages.
+- Flag records when reliable quality adjustment is not possible.
+
+**Reason:** Avoid inaccurate price comparisons and preserve data traceability.
+
+## 4. Data Processing Decisions
+
+### Decision 10: Raw Data Preservation
+
+**Status:** Project implementation decision.
+
+**Decision:**
+- Original monthly files will remain unchanged.
+- Source filename and source row number will be maintained.
+- Cleaning and transformations will be performed on separate processed data.
+
+**Reason:** Maintain auditability and reproducibility.
+
+### Decision 11: Duplicate Handling
+
+**Status:** Project implementation decision.
+
+**Decision:**
+
+Exact duplicate records will be identified and documented before exclusion from analytical outputs.
+
+The original records and duplicate counts will remain traceable.
+
+**Reason:** Prevent duplicate transactions from affecting analytical measures.
+
+### Decision 12: Row-Level Accounting
+
+**Status:** Required project control.
+
+**Decision:**
+
+All rows from the twelve monthly purchase files must be accounted for.
+
+Each row will be classified as:
+1. Loaded without correction.
+2. Loaded with documented correction.
+3. Set aside with a documented reason.
+
+The reconciliation rule is:
+
+Total Input Rows = Loaded Rows + Set-Aside Rows.
+
+Corrected rows are included in loaded rows and will be reported separately.
+
+The reconciliation will be performed for each monthly file and for the complete dataset.
+
+**Reason:** Ensure that no original purchase record is silently lost.
+
+## 5. Unresolved Questions and Assumptions
+
+### Decision 13: Purchase Rate Basis
+
+**Status:** Under investigation.
+
+**Decision:**
+
+The rate basis will be identified from the supplied purchase files and transaction amounts.
+
+No unsupported rate conversion will be applied.
+
+**Reason:** The client has not confirmed a universal rate basis for every record.
+
+### Decision 14: Bag Weight
+
+**Status:** Under investigation.
+
+**Decision:**
+
+Bag weight will be determined from available source information.
+
+No universal bag weight will be assumed without supporting evidence.
+
+**Reason:** The client has not confirmed a standard bag weight.
+
+### Decision 15: Missing Quality Values
+
+**Status:** Requires validation.
+
+**Decision:**
+
+Missing moisture or foreign matter values will be flagged. Only the specifically confirmed wet-moisture rule will be applied automatically.
+
+**Reason:** Avoid introducing unsupported quality assumptions.
+
+### Decision 16: Missing Mandi Prices
+
+**Status:** Project implementation decision.
+
+**Decision:**
+
+If a relevant mandi price is unavailable for a required date, the comparison will be flagged as unavailable rather than using an unsupported substitute.
+
+**Reason:** Maintain the reliability of price comparisons.
+
+## 6. Development and Client Approval Status
+
+**Initial Design Submission:** 23 December 2026.
+
+**Initial Client Receipt:** 23 December 2026.
+
+**First Data Slice Permission:** Written permission received on 23 December 2026.
+
+**Client Change Request:** Received on 27 December 2026.
+
+**Latest Client Clarification:** Both the 1.5% mandi fee and ₹15 per quintal agent commission must be included separately.
+
+**Current Design Status:** Revised design prepared for client review. Formal approval is pending.
+
+**Development Restriction:** Do not proceed beyond the first data slice until the client approves the revised design.
+
+---
+
+## 7. Change History
+
+| Date | Change |
+|---|---|
+| 23 Dec 2026 | Initial project assumptions and client instructions recorded |
+| 23 Dec 2026 | Wet moisture, soybean separation, market assignment, and agent commission decisions recorded |
+| 27 Dec 2026 | Separate mandi fee and agent commission clarification recorded |
+| 27 Dec 2026 | Quality adjustment and row-accounting documentation updated |
+
+All future assumptions and client clarifications will be added to this document with their dates, status, and reasons.

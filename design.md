@@ -1,227 +1,531 @@
-## HarvestIQ – Data Foundation and Market Analytics
+# HarvestIQ – Data Foundation and Market Analytics
 
 ## 1. Project Overview
 
-HarvestIQ is a data analytics project designed to analyze agricultural procurement data and compare purchase prices with mandi market prices and Minimum Support Prices (MSP).
+HarvestIQ is an agricultural procurement analytics project for Malwa Soya Processors Pvt. Ltd.
 
-The objective is to build a reliable and reproducible data pipeline that cleans, validates, transforms, and analyzes agricultural procurement records to generate useful business insights.
+The project aims to analyze agricultural procurement records and compare plant gate purchase prices with mandi market prices and Minimum Support Price (MSP).
 
-The project will use Python, DuckDB, Polars, and Streamlit to process data and present analytical results.
+The objective is to build a reliable, reproducible data pipeline that cleans, validates, transforms, and analyzes procurement data to provide useful business insights.
 
-## 2. Data Sources
+The project will help the client understand:
+- Whether gate purchases or mandi purchases are more economical.
+- How mandi fees, agent commission, and transportation affect landed cost.
+- How moisture and foreign matter affect purchase prices.
+- Whether purchases are above or below MSP.
+- How procurement patterns change over time.
 
-The project uses the following data sources:
+## 2. Project Scope
 
-1. **Purchase Data:** Twelve monthly purchase data files supplied by the client.
-2. **Public Market Data:** Agricultural mandi prices obtained from the Agmarknet public market data portal.
-3. **MSP Reference Data:** Official Minimum Support Price information for the relevant agricultural commodities and marketing seasons.
+### Included
+- Loading all twelve monthly purchase files.
+- Cleaning and validating purchase records.
+- Daily public mandi prices and arrivals for Indore and Dewas.
+- MSP comparison.
+- Standard quality adjustment.
+- Mandi landed-cost calculation.
+- Procurement and quality analysis.
+- Streamlit dashboard.
+- Data quality note and findings report.
 
-The source, download date, reporting period, commodity, market, and relevant fields will be recorded for each external dataset.
+### Excluded
+- Oil and meal yield analysis.
+- Commodity exchange hedging.
+- Price and arrivals forecasting, which belongs to a future release.
 
-The actual downloaded market data files and their source details will be retained for reproducibility.
+## 3. Data Sources
 
-## 3. Data Flow and Processing Architecture
+The project uses the following sources:
+
+### 3.1 Client Purchase Data
+
+Twelve monthly purchase ledger files supplied by the client, covering December 2025 to November 2026.
+
+The original dataset contains 4,267 rows.
+
+Important columns include:
+- TXN_NO
+- TXN_DATE
+- TYPE
+- PARTY_CODE
+- PARTY_NAME
+- VARIETY
+- GRADE
+- QTY
+- UNIT
+- RATE
+- AMOUNT
+- MARKET
+- PAY_DATE
+- MOISTURE
+- FOREIGN_MATTER
+
+Original input files will be preserved without manual modification.
+
+### 3.2 Public Market Data
+
+Source: Agmarknet public agricultural market data portal.
+
+Required information:
+- Daily modal soybean prices.
+- Daily arrivals.
+- Market name.
+- Commodity and variety.
+- Reporting date.
+
+Markets:
+- Indore APMC.
+- Dewas APMC.
+
+The public market data will cover the same twelve-month reporting period as the purchase records.
+
+For traceability, the pipeline will record:
+- Source name and download location.
+- Download date.
+- Reporting period.
+- Market.
+- Missing reporting days.
+
+### 3.3 MSP Reference Data
+
+Official Minimum Support Price information for yellow soybean for the relevant Kharif marketing season will be collected and verified.
+
+The MSP table will record:
+- Commodity.
+- Marketing season.
+- MSP value.
+- Unit.
+- Official source.
+- Applicable period.
+
+Black soybean will not be compared with yellow soybean MSP.
+
+## 4. Data Flow and Processing Architecture
 
 The proposed data pipeline follows these stages:
 
-1. **Data Ingestion:** Load all twelve monthly client files and public market price files.
-2. **Raw Data Storage:** Preserve original input files without modifying the source data.
-3. **Data Cleaning:** Handle duplicate records, missing values, inconsistent formats, and invalid data.
-4. **Data Validation:** Verify required columns, data types, dates, quantities, and price values.
-5. **Data Transformation:** Standardize commodity names, market names, units, and comparable price measures where the source information supports conversion.
-6. **Data Integration:** Match procurement records with relevant mandi prices and MSP reference values.
-7. **Analytical Outputs:** Generate comparison tables and monthly procurement summaries.
-8. **Dashboard:** Present the results through Streamlit.
+1. **Data Ingestion:** Load all twelve monthly purchase files.
+2. **Raw Data Storage:** Preserve original source records.
+3. **Data Profiling:** Inspect columns, data types, missing values, duplicates, and inconsistent formats.
+4. **Data Cleaning:** Standardize dates, quantities, commodity names, markets, and price fields.
+5. **Data Validation:** Run required checks on every processing run.
+6. **Data Transformation:** Convert quantities and prices into consistent units.
+7. **Quality Adjustment:** Calculate purchase prices on the standard quality basis.
+8. **Data Integration:** Connect purchase records with relevant mandi prices and MSP.
+9. **Analytical Processing:** Calculate procurement measures and cost comparisons.
+10. **Dashboard:** Present validated results using Streamlit.
 
-DuckDB and Parquet will be used for structured storage and analytical processing.
+DuckDB and Parquet will be used for structured storage and analytical processing. Polars will be used for data transformation and cleaning.
 
-## 4. Table Design and Construction
+## 5. Table Design and Construction
 
-The following tables are proposed:
+The following tables will be created.
 
-### 4.1 Raw Purchase Table
+### 5.1 Raw Purchase Table
 
-**Purpose:** Store the original purchase records from the twelve monthly files.
+**Purpose:** Preserve the original purchase records.
 
-**Construction:**
-- Load all twelve files.
+Construction:
+- Load all twelve monthly files.
 - Preserve original columns and values.
-- Add source filename and ingestion information.
-- Retain original records for audit and traceability.
+- Add source filename and source row number.
+- Maintain ingestion information.
+- Do not modify original source values.
 
-### 4.2 Cleaned Purchase Table
+### 5.2 Cleaned Purchase Table
 
 **Purpose:** Store standardized and validated purchase records.
 
-**Construction:**
-- Remove confirmed duplicate records while retaining an audit of removed records.
+Construction:
+- Standardize transaction dates.
+- Convert quantities into quintals.
+- Standardize rate units.
+- Identify exact duplicates and test rows.
 - Handle missing values according to client instructions.
 - Standardize commodity and market names.
-- Validate transaction dates, quantities, and prices.
-- Flag records requiring further clarification.
+- Preserve original values alongside corrected values.
+- Add quality and validation flags.
 
-### 4.3 Mandi Market Price Table
+### 5.3 Farmer Table
 
-**Purpose:** Store public agricultural market price information.
+**Purpose:** Maintain farmer information using codes.
 
-**Construction:**
-- Import available Agmarknet data.
+Construction:
+- Use PARTY_CODE as the identification reference.
+- Keep personal information such as farmer names and mobile numbers restricted to raw source files.
+- Use codes in analytical outputs.
+
+### 5.4 Agent Table
+
+**Purpose:** Maintain agent information using codes.
+
+Construction:
+- Identify agents through available party codes.
+- Keep personal details restricted to raw data.
+- Use agent codes in analytical tables.
+
+### 5.5 Buy Point Table
+
+**Purpose:** Maintain procurement locations.
+
+Construction:
+- Standardize plant gate, Indore mandi, and Dewas mandi.
+- Handle blank market fields using the client-confirmed market assignment assumption.
+- Document assigned values and reasons.
+
+### 5.6 Calendar Table
+
+**Purpose:** Support date-based analysis.
+
+Construction:
+- Generate a calendar covering the reporting period.
+- Include transaction dates, months, weeks, and years.
+- Connect purchase and market data through reporting dates.
+
+### 5.7 Daily Public Price Table
+
+**Purpose:** Store public market prices and arrivals.
+
+Construction:
+- Load daily Agmarknet data.
 - Standardize commodity, market, date, and price fields.
-- Validate price values and reporting dates.
-- Keep different soybean varieties separate where applicable.
+- Maintain daily modal prices and arrivals.
+- Record download information and missing market dates.
 
-### 4.4 MSP Reference Table
+### 5.8 MSP Reference Table
 
-**Purpose:** Store official MSP values for relevant commodities and marketing seasons.
+**Purpose:** Maintain official MSP values.
 
-**Construction:**
-- Import verified MSP reference values.
-- Maintain commodity and marketing-season information.
-- Validate numeric MSP values.
-- Keep the source and effective season associated with each value.
+Construction:
+- Store verified MSP values.
+- Maintain commodity and marketing season.
+- Record source and effective period.
 
-### 4.5 Price Comparison Table
+### 5.9 Price Comparison Table
 
-**Purpose:** Compare procurement prices with relevant mandi prices and MSP.
+**Purpose:** Compare purchase prices with mandi prices and MSP.
 
-**Construction:**
+Construction:
 - Use validated purchase records.
-- Match commodity, market, and relevant reporting period.
-- Apply the documented landed-cost adjustment.
-- Compare prices only when their units and rate basis are comparable.
-- Flag records where a reliable comparison cannot be made.
+- Match relevant market, commodity, and date.
+- Apply standard quality adjustments.
+- Include separate mandi fee, agent commission, and transportation adjustments.
+- Flag records where a valid comparison cannot be made.
 
-### 4.6 Monthly Procurement Summary
+### 5.10 Monthly Procurement Summary
 
 **Purpose:** Provide monthly procurement insights.
 
-**Construction:**
-- Aggregate validated procurement records by month and commodity.
-- Calculate total procurement quantity.
-- Calculate average purchase price.
-- Summarize available mandi and MSP comparisons.
+Construction:
+- Aggregate validated purchases by month and commodity.
+- Calculate total procurement volume.
+- Calculate average purchase prices.
+- Summarize mandi and MSP comparisons.
 
-## 5. Row Accounting and Reconciliation
+All analytical tables will be generated using documented and reproducible transformations.
 
-All twelve monthly purchase files must be accounted for during ingestion and processing.
+## 6. Row Accounting and Reconciliation
 
-The following approach will be used:
+The original client dataset contains 4,267 rows across twelve monthly files.
 
-1. Record the filename and original row count of every input file.
-2. Record the number of successfully loaded records.
-3. Identify duplicate records.
-4. Identify records with missing or invalid required fields.
-5. Record records retained, transformed, flagged, or excluded.
-6. Preserve a reason for every exclusion.
-7. Compare the original row count with the final row disposition.
+Every input row must be accounted for.
 
-A row-level accounting report will maintain the following information:
+Each row will receive a traceable source filename and source row number.
+
+Rows will be classified into three categories:
+
+1. **Loaded:** Records loaded without correction.
+2. **Loaded with correction:** Records loaded after a documented transformation or correction.
+3. **Set aside:** Exact duplicates, test rows, invalid records, or records that cannot be safely processed, with a recorded reason.
+
+The row-accounting report will include:
 
 | Field | Description |
 |---|---|
 | Source file | Original monthly filename |
-| Input rows | Original number of records |
-| Loaded rows | Successfully loaded records |
-| Duplicate rows | Confirmed duplicate records |
+| Input rows | Original row count |
+| Loaded rows | Records successfully loaded |
+| Corrected rows | Records loaded with documented corrections |
+| Set-aside rows | Records excluded from analysis |
+| Duplicate rows | Confirmed exact duplicates |
 | Invalid rows | Records failing validation |
-| Retained rows | Records available for analysis |
-| Excluded rows | Records excluded with reasons |
+| Final reconciliation | Verification of all original rows |
 
 **Reconciliation rule:**
 
-Input rows = Retained rows + Excluded rows.
+Total input rows = Loaded without correction + Loaded with correction + Set aside.
 
-Any transformation or duplicate removal will be recorded separately so that records are not silently lost.
+Duplicate and invalid counts will be reported as reasons or subsets of the set-aside category where applicable, not added again to the total.
 
-## 6. Data Quality Checks
+The reconciliation must be performed separately for each monthly file and for the complete dataset.
 
-The following checks will be implemented:
+No record will be silently deleted.
 
-- Required column validation.
-- Missing value identification.
-- Duplicate record identification.
-- Date format and date range validation.
-- Negative or invalid quantity checks.
-- Negative or invalid price checks.
-- Numeric data type validation.
-- Commodity and market name consistency.
-- Unit and rate-basis consistency.
-- Purchase and mandi matching validation.
-- MSP reference validation.
+## 7. Quantity and Price Standardization
 
-Records failing checks will be flagged and documented rather than silently discarded.
+All purchase quantities will be converted into quintals.
 
-## 7. Key Measures and Calculations
+Client-confirmed business rules:
 
-The dashboard will include the following measures:
+- One bag = 60 kg.
+- 100 kg = 1 quintal.
+- A rate below 100 is treated as per kg.
+- Otherwise, the rate is treated as per quintal.
 
-### 7.1 Average Purchase Price
+Conversion:
 
-Total purchase amount divided by total comparable purchase quantity.
+- Quantity in quintals = Quantity in kg / 100.
+- Quantity in quintals = Number of bags × 0.6.
+- Price per quintal = Price per kg × 100.
 
-### 7.2 Effective Purchase Price
+Original quantity, unit, and rate values will be retained for audit purposes.
 
-Purchase amount divided by purchase quantity, subject to confirmation of the source rate basis and quantity units.
+Rate basis and calculated values will be validated against available transaction amounts. Records that cannot be interpreted reliably will be flagged rather than assigned an unsupported conversion.
 
-### 7.3 Landed Purchase Cost
+Public Agmarknet prices, which are reported per quintal, will be maintained in the same unit before comparison.
 
-Effective purchase price adjusted for applicable agent commission.
+## 8. Standard Quality Basis and Moisture Handling
 
-The client has specified an agent commission of ₹15 per quintal.
+All purchase prices will be evaluated on the client's standard quality basis:
 
-### 7.4 Average Mandi Price
+- Standard moisture: 10%.
+- Standard foreign matter: 2%.
 
-Average available mandi price for the relevant commodity, market, and reporting period.
+### 8.1 Moisture Handling
 
-### 7.5 Minimum Support Price (MSP)
+The client has instructed that non-numeric wet moisture values must be treated as 14%.
 
-Official MSP applicable to the relevant commodity and marketing season.
+Implementation:
+- Preserve the original moisture value.
+- Assign 14% as the assumed numeric moisture value.
+- Add a flag indicating that the value was assumed.
+- Include the affected rows in the data quality report.
 
-### 7.6 Purchase versus Mandi Difference
+Other missing or unclear moisture values will be flagged and handled according to documented client instructions.
 
-Comparable purchase price minus mandi price.
+### 8.2 Foreign Matter Handling
 
-### 7.7 Purchase versus MSP Difference
+Foreign matter values will be standardized where a reliable numeric value is available.
 
-Comparable purchase price minus MSP.
+Text values such as "high" will be flagged for review rather than assigned an invented percentage.
 
-### 7.8 Monthly Procurement Volume
+### 8.3 Quality Deduction Rule
+
+According to the client Business Requirements Document, every full percentage point above the standard moisture or foreign matter limit results in a 1% weight deduction.
+
+The proposed calculation is:
+
+Moisture deduction percentage = Full percentage points above 10% moisture.
+
+Foreign matter deduction percentage = Full percentage points above 2% foreign matter.
+
+Total quality deduction percentage = Moisture deduction percentage + Foreign matter deduction percentage.
+
+Adjusted quantity = Original quantity × (1 − Total quality deduction percentage / 100).
+
+The resulting payable quantity will be expressed in quintals.
+
+Price on standard quality basis = Comparable purchase value / Adjusted quantity.
+
+The quality adjustment will be calculated only when both required quality values can be interpreted reliably. Otherwise, the row will be flagged and excluded from the quality-adjusted comparison until resolved.
+
+The quality deduction calculation will be validated against the client-approved rules.
+
+## 9. Black and Yellow Soybean Treatment
+
+Black soybean (Kali Soya) and yellow soybean will be treated as separate commodities.
+
+- Black soybean will be identified and stored separately.
+- Black soybean will not be compared with yellow soybean mandi prices.
+- Black soybean will not be compared with yellow soybean MSP.
+- Yellow soybean will be compared against relevant yellow soybean market prices and MSP.
+
+This prevents incorrect commodity matching and misleading comparisons.
+
+## 10. Mandi Landed-Cost Adjustment
+
+Mandi purchases will include the following separate cost components.
+
+| Cost component | Indore | Dewas |
+|---|---:|---:|
+| Mandi fee | 1.5% of value | 1.5% of value |
+| Agent commission | ₹15/quintal | ₹15/quintal |
+| Transportation | ₹40/quintal | ₹60/quintal |
+
+These values are based on the client Business Requirements Document and Ritika's written clarification.
+
+### 10.1 Calculation
+
+Mandi fee per quintal = Base mandi price per quintal × 1.5%.
+
+Mandi landed cost per quintal =
+
+Base mandi price per quintal
++ Mandi fee per quintal
++ Agent commission per quintal
++ Transportation cost per quintal.
+
+Each adjustment will be stored as a separate measure for traceability.
+
+### 10.2 Gate-versus-Mandi Comparison
+
+The comparison will use:
+
+- Gate purchase price on the standard quality basis.
+- Mandi purchase price on the same standard quality basis.
+- Mandi fee.
+- Agent commission.
+- Transportation cost.
+
+The adjusted mandi landed cost will be compared with the quality-adjusted gate purchase price.
+
+This ensures that the comparison accounts for quality differences and the applicable mandi costs.
+
+Where required source values are unavailable, the comparison will be flagged rather than calculated using invented amounts.
+
+## 11. Key Measures and Calculations
+
+Each measure will be defined once and calculated in one place.
+
+### 11.1 Purchase Price per Quintal
+
+Purchase value divided by comparable purchase quantity.
+
+### 11.2 Standard Quality Purchase Price
+
+Purchase value divided by quality-adjusted payable quantity.
+
+### 11.3 Mandi Fee per Quintal
+
+Base mandi price multiplied by 1.5%.
+
+### 11.4 Agent Commission per Quintal
+
+₹15 per quintal.
+
+### 11.5 Transportation Cost per Quintal
+
+- Indore: ₹40.
+- Dewas: ₹60.
+
+### 11.6 Mandi Landed Cost
+
+Base mandi price plus mandi fee, agent commission, and transportation.
+
+### 11.7 Gate-versus-Mandi Difference
+
+Quality-adjusted gate price minus quality-adjusted mandi landed cost.
+
+### 11.8 MSP Comparison
+
+Compare the applicable quality-adjusted purchase price with the verified yellow soybean MSP.
+
+### 11.9 Share of Purchases Below MSP
+
+Percentage of eligible purchases below MSP, grouped by week.
+
+### 11.10 Days to Pay Farmers
+
+Difference between the purchase transaction date and payment date, where both dates are available and valid.
+
+### 11.11 Monthly Procurement Volume
 
 Total validated procurement quantity grouped by month and commodity.
 
-Price comparisons will be performed only after confirming compatible quantity units and rate bases.
+### 11.12 Quality Deduction Measures
 
-## 8. Client-Confirmed Assumptions and Open Questions
+Calculate expected quality deductions and identify records where actual deductions differ from the documented rule.
 
-The following instructions have been received from the client:
+## 12. Data Quality Checks
 
-1. **Wet Moisture:** Use 14% for non-numeric wet moisture values and flag the affected records.
-2. **Soybean Varieties:** Black soybean (Kali Soya) and yellow soybean must be treated as separate commodities.
-3. **Agent Commission:** Include ₹15 per quintal in the mandi landed-cost calculation.
-4. **Blank Market Fields:** Assign the market using the market named in the file and document the assumption.
-5. **Dewas Purchases:** Compare Dewas purchases against Dewas market prices and record the reason.
+The following checks will be implemented and run on every processing run.
 
-Other unresolved items, including rate basis, bag weight, and unit conversions, will be investigated using the supplied files.
+### 12.1 File-Level Checks
+- Confirm that all twelve expected monthly files are present.
+- Verify file readability.
+- Record original row counts.
+- Verify required columns.
 
-No unsupported bag-weight or rate-basis conversion will be assumed.
+### 12.2 Transaction Checks
+- Identify exact duplicates.
+- Identify test rows.
+- Validate transaction dates.
+- Validate party codes.
+- Check missing values.
+- Check transaction types.
 
-All unresolved assumptions, reasons, and decisions will be maintained in `decision_log.md`.
+### 12.3 Quantity and Price Checks
+- Validate quantity units.
+- Convert quantities into quintals.
+- Validate rate basis.
+- Check negative or invalid quantities.
+- Check negative or invalid prices.
+- Compare available transaction amounts with calculated values.
 
-## 9. Project Risks and Mitigation
+### 12.4 Quality Checks
+- Validate moisture values.
+- Validate foreign matter values.
+- Flag assumed 14% moisture values.
+- Calculate expected quality deductions.
+- Identify records where actual deductions differ from the business rule.
+
+### 12.5 Market Data Checks
+- Validate market names.
+- Validate commodity matching.
+- Validate reporting dates.
+- Check missing market days.
+- Validate modal prices and arrivals.
+- Verify unit consistency.
+
+### 12.6 Analytical Checks
+- Confirm that black soybean is excluded from yellow soybean comparisons.
+- Confirm that gate and mandi prices use the same quality basis.
+- Confirm that mandi fee and agent commission are separately included.
+- Confirm that transportation rates match the relevant market.
+- Confirm that MSP comparisons use the correct commodity and season.
+
+A failed mandatory validation will stop the processing run with a clear error message.
+
+All data quality problems and their affected row counts will be recorded in a data quality note.
+
+## 13. Dashboard and Reporting
+
+A Streamlit dashboard will be developed for business users.
+
+It will include:
+
+- Gate versus mandi landed-cost comparison.
+- Monthly procurement volume.
+- Average purchase price.
+- Daily mandi modal prices and arrivals.
+- MSP comparison.
+- Share of purchases below MSP by week.
+- Moisture and foreign matter analysis.
+- Quality deduction differences.
+- Data quality and missing-record summary.
+
+The dashboard will be designed for desktop and mobile viewing.
+
+The findings report will contain no more than six pages, with each finding traceable to an analytical table.
+
+## 14. Project Risks and Mitigation
 
 | Risk | Mitigation |
 |---|---|
-| Missing purchase records | Maintain row-level reconciliation |
-| Duplicate transactions | Identify and document duplicate records |
-| Incorrect commodity matching | Standardize commodity names and varieties |
-| Missing market information | Apply client-confirmed assumptions and flag records |
-| Different quantity units | Verify units before comparison |
-| Unclear rate basis | Inspect source files and document findings |
-| Missing mandi prices | Flag unmatched records |
-| Incorrect MSP reference | Verify commodity and marketing season |
-| Incorrect moisture values | Apply the client-confirmed 14% assumption and flag records |
+| Missing purchase records | Maintain complete row-level reconciliation |
+| Duplicate transactions | Identify, list, and document exact duplicates |
+| Incorrect quantity units | Convert all quantities to quintals |
+| Unclear rate basis | Apply client rules and flag exceptions |
+| Missing moisture values | Apply confirmed 14% assumption to wet values and flag |
+| Unclear foreign matter | Flag unclear values instead of inventing percentages |
+| Incorrect quality comparison | Apply standard 10% moisture and 2% foreign matter basis |
+| Black and yellow soybean mismatch | Keep both commodities separate |
+| Missing mandi prices | Record missing market days |
+| Incorrect mandi adjustments | Display fee, commission, and transportation separately |
+| Incorrect MSP reference | Verify official commodity and marketing season |
+| Personal information exposure | Use farmer and agent codes in analytical outputs |
 
-## 10. Technology Stack
+## 15. Technology Stack
 
 - Python 3.11+
 - DuckDB
@@ -233,27 +537,31 @@ All unresolved assumptions, reasons, and decisions will be maintained in `decisi
 - Git and GitHub
 - GitHub Actions
 
-## 11. Expected Outcome
+## 16. Expected Outcome
 
 The expected outcome is a reproducible agricultural procurement analytics pipeline that:
 
 - Processes all twelve monthly purchase files.
-- Maintains complete row-level accounting.
-- Cleans and validates procurement data.
-- Integrates relevant mandi prices and MSP references.
-- Calculates comparable purchase and market price measures.
-- Produces analytical tables and dashboard reports.
-- Documents assumptions, risks, and data quality issues.
+- Accounts for all 4,267 original purchase records.
+- Maintains clean and validated analytical tables.
+- Standardizes quantity, price, and quality measures.
+- Separately accounts for mandi fee, agent commission, and transportation.
+- Compares gate and mandi purchases on a common quality basis.
+- Keeps black soybean separate from yellow soybean.
+- Compares eligible yellow soybean purchases against MSP.
+- Produces a dashboard, findings report, and data quality note.
+- Documents assumptions, corrections, and risks.
 
-## 12. Client Review and Development Status
+## 17. Client Review and Development Status
 
-- **Document Status:** Initially submitted to the client on 23 December 2026.
-- **Client Receipt:** Confirmed by Ritika Jain on 23 December 2026.
-- **Formal Design Approval:** Not yet provided.
-- **Client Feedback:** The client indicated that formal design approval would not be provided at the initial stage and that comparison results would be reviewed when ready.
-- **First Data Slice:** Written permission to proceed with the first purchase-versus-mandi data comparison was received on 23 December 2026.
-- **Development Restriction:** Development beyond the first data slice will remain paused until the client provides approval.
+- **Initial Document Submission:** 23 December 2026.
+- **Initial Receipt:** Confirmed by Ritika Jain on 23 December 2026.
+- **Client Feedback:** Changes requested to clarify quality adjustments, moisture handling, black soybean treatment, mandi cost components, and row accounting.
+- **Mandi Cost Clarification:** Ritika confirmed on 27 December 2026 that the 1.5% mandi fee and ₹15 per quintal agent commission must be included separately.
+- **Design Status:** Revised document prepared for client review; approval is pending.
+- **First Data Slice:** Written permission to proceed with the first purchase-versus-mandi comparison was received on 23 December 2026.
+- **Development Restriction:** No development beyond the first data slice until the client approves the revised design.
 
-All open assumptions and their reasons will be recorded in `decision_log.md`.
+All assumptions, client clarifications, unresolved questions, and reasons for decisions will be maintained in `decision_log.md`.
 
-Any changes to the proposed design will be documented and communicated to the client.
+Any further changes will be documented and communicated to the client.
