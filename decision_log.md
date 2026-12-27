@@ -264,7 +264,7 @@ No unsupported transport or quality value will be calculated or assumed.
 
 **Reason:** Ensure that comparisons use only documented and confirmed business rules.
 
-## 7. Development and Client Approval Status
+## ## 7. Development and Client Approval Status
 
 **Initial Design Submission:** 23 December 2026.
 
@@ -274,13 +274,17 @@ No unsupported transport or quality value will be calculated or assumed.
 
 **Client Change Request:** Received on 27 December 2026.
 
-**Mandi Cost Clarification:** Ritika confirmed that the 1.5% mandi fee and ₹15 per quintal agent commission must be included separately.
+**Mandi Cost Clarification:** Ritika confirmed that the 1.5% mandi fee and ₹15 per quintal agent commission must be included as separate cost lines.
 
 **Moisture Clarification:** On 27 December 2026, Ritika confirmed that 14% replaces 10% as the standard moisture basis and rows above 14% must be flagged.
 
-**Current Design Status:** Revised design prepared for client review. Formal approval is pending.
+**Revised Design Approval:** Ritika approved the revised design on 27 December 2026, based on the four points confirmed in the project summary.
 
-**Development Restriction:** Do not proceed beyond the first data slice until the client approves the revised design.
+**Current Development Status:** Continue with the first data slice only.
+
+**Development Restriction:** Do not proceed beyond the first data slice until Ritika confirms the next step.
+
+**Open Assumptions:** Any unresolved transport or quality assumptions must be recorded in `decision_log.md`. Do not use unresolved assumptions in calculations.
 
 All assumptions, client clarifications, unresolved questions, and reasons for decisions will be maintained in this `decision_log.md`.
 
