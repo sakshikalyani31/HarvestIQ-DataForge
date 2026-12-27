@@ -26,12 +26,13 @@ This document records project assumptions, client clarifications, technical deci
 - Black soybean (Kali Soya) and yellow soybean will be treated as separate commodities.
 - Black soybean will not be compared with yellow soybean mandi prices.
 - Black soybean will not be compared with yellow soybean MSP.
+- Black soybean records will be reported separately.
 
-**Reason:** Different soybean varieties must not be mixed in market comparisons.
+**Reason:** Different soybean commodities must not be mixed in market comparisons.
 
 ### Decision 3: Agent Commission
 
-**Date:** 23 December 2026  
+**Date:** 27 December 2026  
 **Status:** Confirmed by client
 
 **Decision:**
@@ -75,8 +76,8 @@ Dewas purchases will be compared against Dewas mandi prices.
 
 Both charges must be included separately in the mandi landed-cost calculation.
 
-1. Mandi fee: 1.5% of mandi value, as specified in the Business Requirements Document.
-2. Agent commission: ₹15 per quintal, as confirmed by the client.
+1. Mandi fee: 1.5% of mandi value.
+2. Agent commission: ₹15 per quintal.
 
 **Calculation:**
 
@@ -85,9 +86,9 @@ Mandi Fee per Quintal = Base Mandi Price × 1.5%
 Mandi Landed Cost per Quintal =
 
 Base Mandi Price  
-+ Mandi Fee  
-+ Agent Commission  
-+ Transportation Cost
++ Mandi Fee per Quintal  
++ Agent Commission per Quintal  
++ Transportation Cost per Quintal
 
 Each component will be stored and displayed separately.
 
@@ -95,42 +96,56 @@ Each component will be stored and displayed separately.
 
 ### Decision 7: Transportation Cost
 
-**Status:** BRD-based rule; verify against the original requirements document.
+**Status:** Confirmed BRD-based rule
 
 **Decision:**
 - Indore: ₹40 per quintal.
 - Dewas: ₹60 per quintal.
 
-These values will be applied to their corresponding market locations if confirmed in the supplied BRD.
+Transportation will be included as a separate line in the mandi landed-cost calculation for the corresponding market.
 
-**Reason:** Transportation must be included when comparing gate and mandi costs.
+**Reason:** The Business Requirements Document specifies the transportation rates for Indore and Dewas.
 
 ## 3. Quality Adjustment Decisions
 
 ### Decision 8: Standard Quality Basis
 
-**Status:** Based on the Business Requirements Document.
+**Date:** 27 December 2026  
+**Status:** Confirmed by Ritika Jain
 
 **Decision:**
 
-The proposed standard comparison basis is:
-- Moisture: 10%.
+The confirmed standard comparison basis is:
+- Moisture: 14%.
 - Foreign matter: 2%.
 
-The quality adjustment will be applied before comparing purchase and mandi prices.
+The 14% moisture basis replaces the previous 10% basis.
 
-The documented BRD rule specifies a 1% weight deduction for every full percentage point above the relevant quality limit.
+Rows with recorded moisture above 14% will be flagged.
 
-**Reason:** Purchase and mandi prices must be compared using a consistent quality basis.
+The documented quality rule specifies a 1% weight deduction for every full percentage point above the relevant standard quality limit.
+
+**Calculation:**
+
+Moisture deduction percentage = Full percentage points above 14% moisture.
+
+Foreign matter deduction percentage = Full percentage points above 2% foreign matter.
+
+Total quality deduction percentage = Moisture deduction percentage + Foreign matter deduction percentage.
+
+Adjusted Quantity = Original Quantity × (1 − Total Quality Deduction Percentage / 100).
+
+**Reason:** Ritika explicitly confirmed the revised 14% moisture basis for comparison and adjustment.
 
 ### Decision 9: Quality Data Validation
 
-**Status:** Project implementation decision.
+**Status:** Project implementation decision
 
 **Decision:**
 - Preserve original moisture and foreign matter values.
 - Flag missing or unclear quality values.
-- Apply the 14% assumption only to non-numeric wet moisture values.
+- Apply the 14% assumption only to non-numeric `wet` moisture values.
+- Flag moisture values above 14%.
 - Do not invent foreign matter percentages.
 - Flag records when reliable quality adjustment is not possible.
 
@@ -140,7 +155,7 @@ The documented BRD rule specifies a 1% weight deduction for every full percentag
 
 ### Decision 10: Raw Data Preservation
 
-**Status:** Project implementation decision.
+**Status:** Project implementation decision
 
 **Decision:**
 - Original monthly files will remain unchanged.
@@ -151,7 +166,7 @@ The documented BRD rule specifies a 1% weight deduction for every full percentag
 
 ### Decision 11: Duplicate Handling
 
-**Status:** Project implementation decision.
+**Status:** Project implementation decision
 
 **Decision:**
 
@@ -163,66 +178,73 @@ The original records and duplicate counts will remain traceable.
 
 ### Decision 12: Row-Level Accounting
 
-**Status:** Required project control.
+**Status:** Required project control
 
 **Decision:**
 
 All rows from the twelve monthly purchase files must be accounted for.
 
-Each row will be classified as:
+Each row will be classified into one of three categories:
+
 1. Loaded without correction.
 2. Loaded with documented correction.
 3. Set aside with a documented reason.
 
-The reconciliation rule is:
+**Reconciliation rule:**
 
 Total Input Rows = Loaded Rows + Set-Aside Rows.
 
-Corrected rows are included in loaded rows and will be reported separately.
+Loaded Rows include both records loaded without correction and records loaded with correction.
+
+Corrected rows, duplicate rows, and invalid rows will also be reported separately where applicable, without double-counting them in the reconciliation total.
 
 The reconciliation will be performed for each monthly file and for the complete dataset.
 
+No record will be silently deleted.
+
 **Reason:** Ensure that no original purchase record is silently lost.
 
-## 5. Unresolved Questions and Assumptions
+## 5. Confirmed Quantity and Rate Rules
 
 ### Decision 13: Purchase Rate Basis
 
-**Status:** Under investigation.
+**Status:** Confirmed BRD-based rule
 
 **Decision:**
+- A rate below 100 is treated as a per-kg rate.
+- A rate of 100 or above is treated as a per-quintal rate.
+- Validate calculated values against available transaction amounts.
+- Flag records that cannot be interpreted reliably.
 
-The rate basis will be identified from the supplied purchase files and transaction amounts.
-
-No unsupported rate conversion will be applied.
-
-**Reason:** The client has not confirmed a universal rate basis for every record.
+**Reason:** The Business Requirements Document specifies this rate interpretation rule.
 
 ### Decision 14: Bag Weight
 
-**Status:** Under investigation.
+**Status:** Confirmed BRD-based rule
 
 **Decision:**
 
-Bag weight will be determined from available source information.
+One bag is treated as 60 kg, equivalent to 0.6 quintal.
 
-No universal bag weight will be assumed without supporting evidence.
+**Reason:** The Business Requirements Document specifies the bag-weight conversion rule.
 
-**Reason:** The client has not confirmed a standard bag weight.
+## 6. Unresolved Questions and Assumptions
 
 ### Decision 15: Missing Quality Values
 
-**Status:** Requires validation.
+**Status:** Requires validation
 
 **Decision:**
 
 Missing moisture or foreign matter values will be flagged. Only the specifically confirmed wet-moisture rule will be applied automatically.
 
+No unsupported quality values will be assigned.
+
 **Reason:** Avoid introducing unsupported quality assumptions.
 
 ### Decision 16: Missing Mandi Prices
 
-**Status:** Project implementation decision.
+**Status:** Project implementation decision
 
 **Decision:**
 
@@ -230,7 +252,19 @@ If a relevant mandi price is unavailable for a required date, the comparison wil
 
 **Reason:** Maintain the reliability of price comparisons.
 
-## 6. Development and Client Approval Status
+### Decision 17: Transport or Quality Information Not Covered by Confirmed Rules
+
+**Status:** Open only where source information or client clarification is insufficient
+
+**Decision:**
+
+Any transport or quality detail not covered by the confirmed BRD rules or written client clarifications will be recorded as unresolved.
+
+No unsupported transport or quality value will be calculated or assumed.
+
+**Reason:** Ensure that comparisons use only documented and confirmed business rules.
+
+## 7. Development and Client Approval Status
 
 **Initial Design Submission:** 23 December 2026.
 
@@ -240,21 +274,27 @@ If a relevant mandi price is unavailable for a required date, the comparison wil
 
 **Client Change Request:** Received on 27 December 2026.
 
-**Latest Client Clarification:** Both the 1.5% mandi fee and ₹15 per quintal agent commission must be included separately.
+**Mandi Cost Clarification:** Ritika confirmed that the 1.5% mandi fee and ₹15 per quintal agent commission must be included separately.
+
+**Moisture Clarification:** On 27 December 2026, Ritika confirmed that 14% replaces 10% as the standard moisture basis and rows above 14% must be flagged.
 
 **Current Design Status:** Revised design prepared for client review. Formal approval is pending.
 
 **Development Restriction:** Do not proceed beyond the first data slice until the client approves the revised design.
 
----
+All assumptions, client clarifications, unresolved questions, and reasons for decisions will be maintained in this `decision_log.md`.
 
-## 7. Change History
+Any further changes will be documented and communicated to the client.
+
+## 8. Change History
 
 | Date | Change |
 |---|---|
 | 23 Dec 2026 | Initial project assumptions and client instructions recorded |
 | 23 Dec 2026 | Wet moisture, soybean separation, market assignment, and agent commission decisions recorded |
 | 27 Dec 2026 | Separate mandi fee and agent commission clarification recorded |
-| 27 Dec 2026 | Quality adjustment and row-accounting documentation updated |
+| 27 Dec 2026 | Standard moisture basis updated from 10% to 14% following client confirmation |
+| 27 Dec 2026 | Transportation, bag weight, and rate basis documented using BRD rules |
+| 27 Dec 2026 | Quality adjustment and row-accounting decisions updated |
 
 All future assumptions and client clarifications will be added to this document with their dates, status, and reasons.

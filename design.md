@@ -286,36 +286,39 @@ Public Agmarknet prices, which are reported per quintal, will be maintained in t
 
 ## 8. Standard Quality Basis and Moisture Handling
 
-All purchase prices will be evaluated on the client's standard quality basis:
+All purchase prices will be evaluated on the client's confirmed standard quality basis:
 
-- Standard moisture: 10%.
+- Standard moisture: 14%.
 - Standard foreign matter: 2%.
+
+The 14% moisture standard replaces the original 10% standard following Ritika's written clarification on 27 December 2026.
 
 ### 8.1 Moisture Handling
 
-The client has instructed that non-numeric wet moisture values must be treated as 14%.
+The confirmed moisture rules are:
 
-Implementation:
+- Use 14% as the standard moisture basis for comparison and adjustment.
+- Flag all rows where recorded moisture is above 14%.
+- Treat non-numeric "wet" moisture values as 14%, as previously instructed by the client.
 - Preserve the original moisture value.
-- Assign 14% as the assumed numeric moisture value.
-- Add a flag indicating that the value was assumed.
-- Include the affected rows in the data quality report.
-
-Other missing or unclear moisture values will be flagged and handled according to documented client instructions.
+- Add a flag identifying assumed 14% values.
+- Include affected rows in the data quality report.
+- Flag other missing or unclear moisture values rather than inventing values.
 
 ### 8.2 Foreign Matter Handling
 
-Foreign matter values will be standardized where a reliable numeric value is available.
-
-Text values such as "high" will be flagged for review rather than assigned an invented percentage.
+- Standard foreign matter: 2%.
+- Standardize foreign matter values where a reliable numeric value is available.
+- Text values such as "high" will be flagged for review rather than assigned an invented percentage.
+- Preserve original foreign matter values.
 
 ### 8.3 Quality Deduction Rule
 
-According to the client Business Requirements Document, every full percentage point above the standard moisture or foreign matter limit results in a 1% weight deduction.
+Every full percentage point above the confirmed standard moisture or foreign matter limit results in a 1% weight deduction.
 
-The proposed calculation is:
+The calculation will use:
 
-Moisture deduction percentage = Full percentage points above 10% moisture.
+Moisture deduction percentage = Full percentage points above 14% moisture.
 
 Foreign matter deduction percentage = Full percentage points above 2% foreign matter.
 
@@ -329,7 +332,7 @@ Price on standard quality basis = Comparable purchase value / Adjusted quantity.
 
 The quality adjustment will be calculated only when both required quality values can be interpreted reliably. Otherwise, the row will be flagged and excluded from the quality-adjusted comparison until resolved.
 
-The quality deduction calculation will be validated against the client-approved rules.
+Rows above 14% moisture will be clearly flagged in the analytical output and data quality report.
 
 ## 9. Black and Yellow Soybean Treatment
 
@@ -488,6 +491,29 @@ A failed mandatory validation will stop the processing run with a clear error me
 
 All data quality problems and their affected row counts will be recorded in a data quality note.
 
+### 12.7 BRD Requirement Traceability
+
+The following table maps the Business Requirements Document requirements to the planned validation checks and analytical measures.
+
+| BRD Requirement | Requirement | Design implementation |
+|---|---|---|
+| R1 | Load all twelve monthly files | File-level checks and source row counts |
+| R2 | Account for every source row | Row-level reconciliation in Section 6 |
+| R3 | Validate required columns and data | Mandatory validation checks in Section 12 |
+| R4 | Identify duplicates and test rows | Duplicate and test-row identification |
+| R5 | Standardize purchase quantities | Bag, kg, and quintal conversions in Section 7 |
+| R6–R8 | Obtain and validate public mandi data | Daily Agmarknet prices, arrivals, sources, and missing-day checks |
+| R9–R11 | Construct analytical tables and define measures | Table design in Section 5 and measures in Section 11 |
+| R12–R13 | Compare prices on standard quality basis and calculate mandi landed cost | Quality adjustment in Section 8 and cost adjustment in Section 10 |
+| R14 | Calculate purchases below MSP by week | Weekly below-MSP measure in Section 11 |
+| R15 | Calculate days to pay farmers | Payment measure in Section 11 |
+| R16–R17 | Analyze quality values and deduction differences | Quality checks in Sections 8 and 12 |
+| R18–R19 | Compare gate and mandi prices and display results | Price comparison and dashboard in Sections 10 and 13 |
+| R20 | Prepare findings report | Findings report in Section 13 |
+| R21 | Prepare data quality note | Data quality checks and reporting in Section 12 |
+
+Each requirement will be validated against the corresponding output before project completion. Any requirement that cannot be fulfilled because of missing or unresolved source information will be documented rather than silently omitted.
+
 ## 13. Dashboard and Reporting
 
 A Streamlit dashboard will be developed for business users.
@@ -518,7 +544,7 @@ The findings report will contain no more than six pages, with each finding trace
 | Unclear rate basis | Apply client rules and flag exceptions |
 | Missing moisture values | Apply confirmed 14% assumption to wet values and flag |
 | Unclear foreign matter | Flag unclear values instead of inventing percentages |
-| Incorrect quality comparison | Apply standard 10% moisture and 2% foreign matter basis |
+| Incorrect quality comparison | Apply standard 14% moisture and 2% foreign matter basis |
 | Black and yellow soybean mismatch | Keep both commodities separate |
 | Missing mandi prices | Record missing market days |
 | Incorrect mandi adjustments | Display fee, commission, and transportation separately |
@@ -558,10 +584,11 @@ The expected outcome is a reproducible agricultural procurement analytics pipeli
 - **Initial Receipt:** Confirmed by Ritika Jain on 23 December 2026.
 - **Client Feedback:** Changes requested to clarify quality adjustments, moisture handling, black soybean treatment, mandi cost components, and row accounting.
 - **Mandi Cost Clarification:** Ritika confirmed on 27 December 2026 that the 1.5% mandi fee and ₹15 per quintal agent commission must be included separately.
+- **Moisture Clarification:** Ritika confirmed on 27 December 2026 that 14% replaces 10% as the standard moisture basis. Rows above 14% must be flagged.
 - **Design Status:** Revised document prepared for client review; approval is pending.
 - **First Data Slice:** Written permission to proceed with the first purchase-versus-mandi comparison was received on 23 December 2026.
 - **Development Restriction:** No development beyond the first data slice until the client approves the revised design.
 
 All assumptions, client clarifications, unresolved questions, and reasons for decisions will be maintained in `decision_log.md`.
 
-Any further changes will be documented and communicated to the client.
+Any further changes will be documented and communicated to the client..
