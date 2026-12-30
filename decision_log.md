@@ -302,3 +302,15 @@ Any further changes will be documented and communicated to the client.
 | 27 Dec 2026 | Quality adjustment and row-accounting decisions updated |
 
 All future assumptions and client clarifications will be added to this document with their dates, status, and reasons.
+
+### Agent Commission Clarification – 30 December 2026
+
+**Client confirmation:** Ritika Jain confirmed that agent commission must remain included in the landed-cost comparison.
+
+- Commission rate: ₹15 per quintal.
+- Cost classification: Variable cost.
+- Treatment: Included in landed-cost calculations.
+- Presentation: Shown as a separate adjustment line.
+- Reason: Agent commission is charged per quintal, so the total commission varies with the quantity purchased. Therefore, it is a variable cost, not a fixed cost.
+
+**Final decision:** Agent commission will not be removed from the landed-cost comparison. It will remain a separate, transparent adjustment line.
